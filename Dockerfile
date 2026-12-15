@@ -8,7 +8,7 @@
 # The whole php-version matrix is covered by a single build arg; see the Makefile
 # for the matrix build.
 #
-#   docker build -t freeunit-drupal .                      # defaults: base 0.4.0, php8.4
+#   docker build -t freeunit-drupal .                      # defaults: base 0.4.1, php8.4
 #   docker build --build-arg PHP_VER=8.3 -t freeunit-drupal:8.3 .
 
 # Global build args reachable by the FROM line below. The base is pinned to a
@@ -19,11 +19,11 @@
 # `docker build` leaves BASE_DIGEST empty and pulls by tag only. To track the
 # floating suite tag locally: make BASE_TAG=trixie BASE_DIGEST= php8.4
 ARG BASE_IMAGE=ghcr.io/6run0/freeunit-php
-ARG BASE_TAG=0.4.0
+ARG BASE_TAG=0.4.1
 ARG PHP_VER=8.4
-ARG BASE_DIGEST_PHP83=sha256:7ee58329d869a990f9666dd798549809b09405c804e9f8b64594fe03eac7bd36
-ARG BASE_DIGEST_PHP84=sha256:2b579a38d4c1fdc7b5ec00ea15e7c23c39b14d08cd20788ec8f8e705861cc33b
-ARG BASE_DIGEST_PHP85=sha256:ccb3825fd7cf05d8d490dffc5db32d9201a4f3b279d89d4a7538fb9e71f2adb0
+ARG BASE_DIGEST_PHP83=sha256:a5d117af5d35bd51e618533564cc847bfced04d48a92eb5a6bcf3a55aa6376df
+ARG BASE_DIGEST_PHP84=sha256:885d71ffedc7b3f28c7a92fb19d7dac28e99911551262e670db3c43167ea5a8c
+ARG BASE_DIGEST_PHP85=sha256:358b851f05da6b04498c2538761de4ca6b2243b9caa9e9c8bca3d9928f991413
 ARG BASE_DIGEST=
 FROM ${BASE_IMAGE}:${BASE_TAG}-php${PHP_VER}${BASE_DIGEST:+@}${BASE_DIGEST}
 
@@ -44,8 +44,8 @@ ARG PHP_VER
 # wants (unlike system cron, which daemonizes and logs to syslog). Pinned by
 # version + SHA256 and verified on download, mirroring how the base image fetches
 # its own release assets. amd64 only, matching the base image's platform.
-ARG SUPERCRONIC_VERSION=v0.2.51
-ARG SUPERCRONIC_SHA256=cc232108374e8e2b537045f2d5eaa1229f619db314c3ba6a14d38b35dc0aa123
+ARG SUPERCRONIC_VERSION=v0.2.52
+ARG SUPERCRONIC_SHA256=e618162b8c48b42027460defcfebf68349011c99c65e263a9965623a035be48f
 
 # Composer's release signing key — the verified GPG fingerprint, not a URL and
 # not a secret. Named *_FINGERPRINT rather than *_KEY so BuildKit's
@@ -57,7 +57,7 @@ ARG COMPOSER_GPG_FINGERPRINT=161DFBE342889F01DDAC4E61CBB3D576F2A0946F
 # below guarantees authenticity, this pin guarantees the version (two builds on
 # different days embed the same Composer). Bumped automatically by the
 # check-upstream workflow; set to empty to track latest/ instead.
-ARG COMPOSER_VERSION=2.11.1
+ARG COMPOSER_VERSION=2.11.4
 
 # DL3008: rolling apt repos (Debian + sury) — pinning every package version is
 #   impractical. DL3003: `cd /usr/local/bin` is the deliberate download target for
