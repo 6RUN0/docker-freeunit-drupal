@@ -10,10 +10,15 @@
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-12-16
+## [0.5.2] - 2026-12-16
+
+Выпуск заменяет 0.5.1, для которого нет опубликованных образов.
 
 ### Безопасность
 
+- В примере закреплены Drupal 11.5.0 и Drush 13.8.1. Обновление зависимостей
+  Composer устраняет замечания аудита, которые помешали публикации 0.5.1.
+  Сам базовый образ не содержит Drupal.
 - Образы для PHP 8.3, 8.4 (по умолчанию) и 8.5 используют `freeunit-php`
   0.4.1 с [FreeUnit 1.37.3-2](https://github.com/6RUN0/freeunit/releases/tag/1.37.3-2).
   Перед обновлением проверьте свои правила rewrite. Если результат пустой
@@ -23,6 +28,10 @@
 ### Изменения
 
 - В состав образов входят Composer 2.11.4 и supercronic v0.2.52.
+
+## [0.5.1] - 2026-12-16
+
+Аудит Composer остановил публикацию. Используйте 0.5.2.
 
 ## [0.5.0] - 2026-11-13
 
@@ -425,7 +434,8 @@ supercronic **v0.2.46**.
 - Документация: `README.md` / `README.ru.md` (роли рантайма, переменные
   окружения, модель безопасности) и `CLAUDE.md` — гайд по репозиторию.
 
-[0.5.1]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.1
+[0.5.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.2
+[0.5.1]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.1
 [0.5.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.0
 [0.4.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.4.0
 [0.3.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.3.5

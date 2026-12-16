@@ -10,10 +10,15 @@ release records the base image and PHP versions it ships.
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-12-16
+## [0.5.2] - 2026-12-16
+
+This release replaces 0.5.1, which has no published images.
 
 ### Security
 
+- The Drupal example locks Drupal 11.5.0 and Drush 13.8.1. The updated
+  Composer dependencies resolve the advisories that blocked publication
+  of 0.5.1. The base image does not include Drupal.
 - The PHP 8.3, 8.4 (default) and 8.5 images use `freeunit-php` 0.4.1 with
   [FreeUnit 1.37.3-2](https://github.com/6RUN0/freeunit/releases/tag/1.37.3-2).
   Check custom rewrite rules before upgrading. An empty or relative result
@@ -22,6 +27,10 @@ release records the base image and PHP versions it ships.
 ### Changed
 
 - The images ship Composer 2.11.4 and supercronic v0.2.52.
+
+## [0.5.1] - 2026-12-16
+
+Publication stopped at the Composer audit. Use 0.5.2.
 
 ## [0.5.0] - 2026-11-13
 
@@ -407,7 +416,8 @@ Initial release.
 - Documentation: `README.md` / `README.ru.md` (runtime roles, env vars,
   security posture) and `CLAUDE.md` for repository guidance.
 
-[0.5.1]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.1
+[0.5.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.2
+[0.5.1]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.1
 [0.5.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.0
 [0.4.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.4.0
 [0.3.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.3.5
