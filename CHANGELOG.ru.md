@@ -10,6 +10,14 @@
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-22
+
+### Changed
+
+- Образы PHP 8.3, 8.4 и 8.5 используют [freeunit-php 0.4.2](https://github.com/6RUN0/docker-freeunit-php/releases/tag/v0.4.2)
+  с FreeUnit 1.37.3-3. Если Unit не может создать PID-файл, он завершается
+  с кодом 1.
+
 ## [0.5.4] - 2026-12-22
 
 ### Security
@@ -448,6 +456,7 @@ supercronic **v0.2.46**.
 - Документация: `README.md` / `README.ru.md` (роли рантайма, переменные
   окружения, модель безопасности) и `CLAUDE.md` — гайд по репозиторию.
 
+[0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5
 [0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4
 [0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.3
 [0.5.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.2

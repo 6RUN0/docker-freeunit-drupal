@@ -2,7 +2,7 @@
 # crontab are built in, the data directories are volumes. The tag below is
 # immutable by the release policy of freeunit-drupal; a real site pins the
 # digest too (README, "Pins").
-FROM ghcr.io/6run0/freeunit-drupal:0.5.2-php8.4
+FROM ghcr.io/6run0/freeunit-drupal:0.5.5-php8.4
 
 # composer and the data directories need root; the last instruction switches
 # back to the image user.

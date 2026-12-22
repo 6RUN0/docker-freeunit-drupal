@@ -10,6 +10,13 @@ release records the base image and PHP versions it ships.
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-22
+
+### Changed
+
+- PHP 8.3, 8.4 and 8.5 images use [freeunit-php 0.4.2](https://github.com/6RUN0/docker-freeunit-php/releases/tag/v0.4.2)
+  with FreeUnit 1.37.3-3. Unit exits with status 1 if it cannot create its PID file.
+
 ## [0.5.4] - 2026-12-22
 
 ### Security
@@ -430,6 +437,7 @@ Initial release.
 - Documentation: `README.md` / `README.ru.md` (runtime roles, env vars,
   security posture) and `CLAUDE.md` for repository guidance.
 
+[0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5
 [0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4
 [0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.3
 [0.5.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.2

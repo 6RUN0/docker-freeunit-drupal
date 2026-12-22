@@ -8,7 +8,7 @@
 # The whole php-version matrix is covered by a single build arg; see the Makefile
 # for the matrix build.
 #
-#   docker build -t freeunit-drupal .                      # defaults: base 0.4.1, php8.4
+#   docker build -t freeunit-drupal .                      # defaults: base 0.4.2, php8.4
 #   docker build --build-arg PHP_VER=8.3 -t freeunit-drupal:8.3 .
 
 # Global build args reachable by the FROM line below. The base is pinned to a
@@ -19,11 +19,11 @@
 # `docker build` leaves BASE_DIGEST empty and pulls by tag only. To track the
 # floating suite tag locally: make BASE_TAG=trixie BASE_DIGEST= php8.4
 ARG BASE_IMAGE=ghcr.io/6run0/freeunit-php
-ARG BASE_TAG=0.4.1
+ARG BASE_TAG=0.4.2
 ARG PHP_VER=8.4
-ARG BASE_DIGEST_PHP83=sha256:a5d117af5d35bd51e618533564cc847bfced04d48a92eb5a6bcf3a55aa6376df
-ARG BASE_DIGEST_PHP84=sha256:885d71ffedc7b3f28c7a92fb19d7dac28e99911551262e670db3c43167ea5a8c
-ARG BASE_DIGEST_PHP85=sha256:358b851f05da6b04498c2538761de4ca6b2243b9caa9e9c8bca3d9928f991413
+ARG BASE_DIGEST_PHP83=sha256:a40dc7d3c6ef281eb89dd2cb4184e0949c5428d80a8f453a817a6325312fdb21
+ARG BASE_DIGEST_PHP84=sha256:01f901e4989062155faef8ffc4375042598f6da94c61ebfa97c5427bc135f317
+ARG BASE_DIGEST_PHP85=sha256:7f33fb123fd3093e3c58d35d862456a8dde1b79a431f6389935eac7b7769e626
 ARG BASE_DIGEST=
 
 # The upstream amd64 binary embeds Go 1.27.4. Keep the toolchain out of the runtime.
