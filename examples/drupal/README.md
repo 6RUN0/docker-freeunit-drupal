@@ -53,12 +53,18 @@ local image instead: `make test-example` from the repository root
    MariaDB and Redis, 65532 for unit and cron), hence `0444` in a `0700`
    directory; see [Secrets](#secrets) for production.
 
-2. Build and start, then install Drupal and apply the stack recipe:
+2. On a fresh stack, start the database and Redis first. Keep Unit and the
+   scheduler stopped: a health probe or cron job can read a partially
+   installed schema. Run the installer and the recipe as one-off commands:
 
    ```sh
-   docker compose up -d --build --wait
-   docker compose exec cron drush site:install minimal --yes
-   docker compose exec cron drush recipe /www/recipes/freeunit_drupal_stack
+   docker compose build cron
+   docker compose up -d --wait mariadb redis
+   docker compose run --rm --no-deps -T \
+     --entrypoint /docker-entrypoint.d/80-freeunit-drupal-install.sh \
+     -e FREEUNIT_DRUPAL_INSTALL=1 -e FREEUNIT_DRUPAL_UPGRADE=0 cron
+   docker compose run --rm --no-deps -T --entrypoint drush cron \
+     recipe /www/recipes/freeunit_drupal_stack
    ```
 
 3. Switch the cache to Redis: set `SITE_REDIS_ENABLE=1` in `.env`, then
@@ -70,8 +76,8 @@ local image instead: `make test-example` from the repository root
    `Cache-Host` of the purger expect; `http://127.0.0.1:8080/` gets 400 from
    Drupal ("The provided host name is not valid for this server").
 
-Before the installation Unit answers `/` with 302 to the installer, which the
-built-in Unit template of the image refuses with 404: install with drush.
+The installer suppresses the generated password and login link. Use
+`docker compose exec cron drush user:login` in a private terminal for access.
 
 ## Files
 
