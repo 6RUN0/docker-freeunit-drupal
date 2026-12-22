@@ -25,7 +25,22 @@ ARG BASE_DIGEST_PHP83=sha256:a5d117af5d35bd51e618533564cc847bfced04d48a92eb5a6bc
 ARG BASE_DIGEST_PHP84=sha256:885d71ffedc7b3f28c7a92fb19d7dac28e99911551262e670db3c43167ea5a8c
 ARG BASE_DIGEST_PHP85=sha256:358b851f05da6b04498c2538761de4ca6b2243b9caa9e9c8bca3d9928f991413
 ARG BASE_DIGEST=
+
+# The upstream amd64 binary embeds Go 1.27.4. Keep the toolchain out of the runtime.
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS cron-build
+ARG SUPERCRONIC_VERSION=v0.2.52
+ARG SUPERCRONIC_SHA256=09b7111d0dbd9c468bffec56602576eca7b1629d78884ba7a8c20791cdbd0da6
+WORKDIR /src
+RUN set -eu; \
+    curl -fsSL --retry 3 --proto-redir '=https' -o source.tar.gz \
+        "https://github.com/aptible/supercronic/archive/refs/tags/${SUPERCRONIC_VERSION}.tar.gz"; \
+    test "$(sha256sum source.tar.gz)" = "${SUPERCRONIC_SHA256}  source.tar.gz"; \
+    tar -xzf source.tar.gz --strip-components=1; \
+    GOTOOLCHAIN=local CGO_ENABLED=0 go build -mod=readonly -trimpath \
+        -ldflags "-s -w -X main.Version=${SUPERCRONIC_VERSION}" -o /supercronic .
+
 FROM ${BASE_IMAGE}:${BASE_TAG}-php${PHP_VER}${BASE_DIGEST:+@}${BASE_DIGEST}
+COPY --from=cron-build /supercronic /usr/local/bin/supercronic
 
 # The base image runs as the non-root user 65532 (nonroot). Installing packages
 # needs root; the last instruction switches back.
@@ -38,14 +53,6 @@ ARG DEBIAN_FRONTEND=noninteractive
 # (or any --build-arg override) into scope for the LABEL below. No `=` here, so
 # the Makefile's `sed -n 's/^ARG PHP_VER=//p'` keeps single-sourcing the default.
 ARG PHP_VER
-
-# supercronic: a crontab-compatible job runner that runs as a single foreground
-# process and logs every job to stdout — exactly what a container cron service
-# wants (unlike system cron, which daemonizes and logs to syslog). Pinned by
-# version + SHA256 and verified on download, mirroring how the base image fetches
-# its own release assets. amd64 only, matching the base image's platform.
-ARG SUPERCRONIC_VERSION=v0.2.52
-ARG SUPERCRONIC_SHA256=e618162b8c48b42027460defcfebf68349011c99c65e263a9965623a035be48f
 
 # Composer's release signing key — the verified GPG fingerprint, not a URL and
 # not a secret. Named *_FINGERPRINT rather than *_KEY so BuildKit's
@@ -72,7 +79,7 @@ RUN \
     # follow redirects, retry transient/connection failures, refuse any non-HTTPS
     # redirect) and forward the rest verbatim, so each call keeps curl's own
     # `-o <file> <url>` syntax. Used for every release asset below (Composer phar
-    # + signature, supercronic binary).
+    # + signature).
     fetch() { curl -fsSL --retry 3 --retry-connrefused --proto-redir '=https' "$@"; }; \
     # Remember which packages were manually installed by the base image so the
     # build-only deps (gnupg/dirmngr, needed to verify Composer's signature) can
@@ -95,14 +102,6 @@ RUN \
     gpgconf --kill all; \
     rm -rf "$GNUPGHOME" composer.asc; \
     chmod 0755 composer; \
-    # --- supercronic (pinned + SHA256-verified) -------------------------------
-    fetch -o supercronic \
-        "https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-amd64"; \
-    # String test rather than a pipe into `sha256sum -c`, to keep the RUN free of
-    # pipes (hadolint DL4006) — `sha256sum FILE` prints "<hash>  FILE".
-    [ "$(sha256sum supercronic)" = "${SUPERCRONIC_SHA256}  supercronic" ] \
-    || { echo "ERROR: supercronic digest does not match the pinned SUPERCRONIC_SHA256"; exit 1; }; \
-    chmod 0755 supercronic; \
     # --- Runtime packages -----------------------------------------------------
     # Why each one is here:
     #   git, openssh-client - pull/deploy the site's config (YAML) and code over
@@ -119,9 +118,11 @@ RUN \
     apt-get install -y --no-install-recommends \
     git \
     less \
+    login.defs \
     mariadb-client \
     msmtp \
     openssh-client \
+    passwd \
     patch \
     unzip \
     ; \

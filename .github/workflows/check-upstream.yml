@@ -124,34 +124,29 @@ jobs:
           fi
 
           # Patch the ARG(s) and assemble the per-upstream commit/PR wording.
-          # supercronic: download the amd64 binary for the new release and
-          # recompute its SHA256 -- mirroring how the Dockerfile fetches and
-          # verifies the asset at build time; the digest becomes the new pinned
-          # trust anchor. composer: version-only -- the phar is GPG-verified
-          # against the pinned signing key at build time, so no checksum to
-          # recompute.
+          # The checksum must cover the same source archive as the build stage.
           if [ "$UPSTREAM" = supercronic ]; then
             work=$(mktemp -d)
             curl -fsSL --retry 3 --retry-connrefused \
-              -o "$work/supercronic-linux-amd64" \
-              "https://github.com/aptible/supercronic/releases/download/${new_version}/supercronic-linux-amd64"
-            new_sha256=$(sha256sum "$work/supercronic-linux-amd64" | cut -d' ' -f1)
-            : "${new_sha256:?could not compute SHA256 of the downloaded binary}"
+              -o "$work/source.tar.gz" \
+              "https://github.com/aptible/supercronic/archive/refs/tags/${new_version}.tar.gz"
+            new_sha256=$(sha256sum "$work/source.tar.gz" | cut -d' ' -f1)
+            : "${new_sha256:?could not compute SHA256 of the source archive}"
             echo "new sha256: $new_sha256"
             rm -rf "$work"
             sed -i \
               -e "s|^ARG SUPERCRONIC_VERSION=.*|ARG SUPERCRONIC_VERSION=${new_version}|" \
               -e "s|^ARG SUPERCRONIC_SHA256=.*|ARG SUPERCRONIC_SHA256=${new_sha256}|" \
               Dockerfile
-            commit_body="Bumps the pinned supercronic binary this image installs.
+            commit_body="Bumps the pinned supercronic source archive.
 
           - SUPERCRONIC_VERSION: ${cur_version} -> ${new_version}
-          - SUPERCRONIC_SHA256 recomputed from the new release's supercronic-linux-amd64"
-            pr_intro="Automated bump of the pinned supercronic binary."
+          - SUPERCRONIC_SHA256 recomputed from the release source archive"
+            pr_intro="Automated bump of the pinned supercronic source."
             table_rows="| \`SUPERCRONIC_VERSION\` | \`${cur_version}\` | \`${new_version}\` |
           | \`SUPERCRONIC_SHA256\` | (recomputed) | \`${new_sha256}\` |"
-            pr_note="The new digest was computed from the \`supercronic-linux-amd64\` asset of the [${new_version} release](https://github.com/aptible/supercronic/releases/tag/${new_version})."
-            ci_note=", which downloads and checksum-verifies the binary"
+            pr_note="The digest covers the [source archive](https://github.com/aptible/supercronic/archive/refs/tags/${new_version}.tar.gz)."
+            ci_note=", which verifies the source archive and compiles supercronic"
           else
             sed -i \
               -e "s|^ARG COMPOSER_VERSION=.*|ARG COMPOSER_VERSION=${new_version}|" \
