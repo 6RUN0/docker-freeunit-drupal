@@ -21,9 +21,14 @@ runs:
       with:
         image-ref: ${{ inputs.image-ref }}
         severity: HIGH,CRITICAL
+        limit-severities-for-sarif: "true"
         exit-code: "0"
         format: sarif
         output: trivy-results.sarif
+
+    - name: verify SARIF severity and image paths
+      shell: bash
+      run: jq -e -f "$GITHUB_ACTION_PATH/check.jq" trivy-results.sarif
 
     - name: upload trivy SARIF
       uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1

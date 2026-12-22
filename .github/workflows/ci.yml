@@ -176,21 +176,23 @@ jobs:
             --cache-to type=gha,mode=max,scope=php${{ matrix.php }}
         run: make test DEFAULT_PHP="$PHP"
 
-      # Report-only CVE scan, reusing the image just built on the default-PHP
-      # leg (the base layers are shared, so one representative variant
-      # suffices) instead of a separate job that rebuilds from scratch. Emit
-      # SARIF and upload it to code scanning so findings land in the Security
-      # tab and are tracked over time, instead of scrolling past in the build
-      # log. Base-image / sury CVEs are outside this repo's control, so a
-      # finding informs (exit-code 0) rather than blocks; tighten to exit-code
-      # 1 if desired.
-      # The ref is the local build tag `make test` gives the image
-      # (freeunit-drupal:local-php<X.Y>, see the Makefile).
+      # Trivy derives SARIF locations from the image name. An unqualified
+      # local tag creates duplicate alerts under library/freeunit-drupal.
+      - name: match the published image path for code scanning
+        if: matrix.php == needs.php-matrix.outputs.default-php
+        id: scan
+        run: |
+          ref="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/freeunit-drupal:local-php${PHP}"
+          docker tag "freeunit-drupal:local-php${PHP}" "$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       - name: trivy image scan + SARIF upload
         if: matrix.php == needs.php-matrix.outputs.default-php
         uses: ./.github/actions/trivy-sarif
+        env:
+          TRIVY_IMAGE_SRC: docker
         with:
-          image-ref: freeunit-drupal:local-php${{ matrix.php }}
+          image-ref: ${{ steps.scan.outputs.ref }}
           category: trivy-image
 
   # End-to-end test of examples/drupal against the image of this commit: the
