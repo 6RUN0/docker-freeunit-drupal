@@ -285,8 +285,8 @@ check "drush reaches the database" "$(one_line "$t_out")" [ "$(code "$t_out")" =
 
 settings_sum() { in_unit sha256sum /www/web/sites/default/settings.php; }
 install_site() {
-    compose exec -T -e FREEUNIT_DRUPAL_INSTALL=1 -e "SITE_DB_NAME=$1" cron \
-        /docker-entrypoint.d/80-freeunit-drupal-install.sh 2>&1
+    compose run --rm --no-deps -T --entrypoint /docker-entrypoint.d/80-freeunit-drupal-install.sh \
+        -e FREEUNIT_DRUPAL_INSTALL=1 -e FREEUNIT_DRUPAL_UPGRADE=0 -e "SITE_DB_NAME=$1" cron 2>&1
 }
 sum_before=$(settings_sum)
 if in_unit freeunit-drupal-smoke >/dev/null; then
@@ -308,27 +308,51 @@ else
 fi
 t_out=$(site_drush sql:query 'SELECT id FROM occupied.guard_row')
 check "80- left the unrelated row intact" "$(one_line "$t_out")" [ "$(code "$t_out")" = 42 ]
+# A health probe or scheduled cron can bootstrap a half-installed schema.
+compose stop unit cron >/dev/null 2>&1 || bail "cannot stop Unit and cron for installation"
+t_running=$(docker inspect --format '{{.State.Running}}' "$unit" "$cron")
+[ "$t_running" = 'false
+false' ] || bail "installation requires exclusive database access"
+ok "Unit probes and scheduled cron are stopped during installation"
 t_out=$(install_site drupal) || bail "80- failed on an empty database"
 check "80- installed Drupal" "" has "$t_out" 'Drupal installation complete'
 check "80- hides Drush credentials" "" lacks "$t_out" 'User password:'
 check "80- hides one-time login links" "" lacks "$t_out" '/user/reset/'
-t_uuid=$(site_drush config:get system.site uuid --format=string) || bail "cannot read site UUID"
+install_uuid() {
+    compose run --rm --no-deps -T --entrypoint drush cron config:get system.site uuid --format=string
+}
+t_uuid=$(install_uuid) || bail "cannot read site UUID"
 [ -n "$t_uuid" ] || bail "empty site UUID"
 t_out=$(install_site drupal) || bail "80- failed on the installed site"
 check "80- skips an installed site" "" has "$t_out" 'Drupal already installed, skipping installation'
-t_after=$(site_drush config:get system.site uuid --format=string) || bail "cannot reread site UUID"
+t_after=$(install_uuid) || bail "cannot reread site UUID"
 check "80- preserves the site UUID" "" [ "$t_uuid" = "$t_after" ]
+smoke_diagnostics() {
+    # The recipe recreates Unit and cron. Capture only diagnostic fields, not request data.
+    docker inspect --format '# unit status={{.State.Status}} health={{.State.Health.Status}} restarts={{.RestartCount}}' "$unit"
+    docker logs --tail 100 "$unit" 2>&1 \
+        | grep -Eo 'PHP (Fatal error|Warning|Parse error)|[A-Za-z_]+(Exception|Error)\b|SQLSTATE\[[A-Z0-9]+\]|" 5[0-9][0-9] ' \
+        | sort | uniq -c | sed 's/^/# unit /'
+    in_unit drush sql:query 'SELECT wid, type, severity, timestamp FROM watchdog WHERE severity <= 3 ORDER BY wid DESC LIMIT 10' \
+        | grep -E '^[0-9]+[[:space:]]+[a-z_]+[[:space:]]+[0-3][[:space:]]+[0-9]+$' | sed 's/^/# watchdog /'
+}
+compose up -d --no-deps --wait --wait-timeout 60 unit >/dev/null 2>&1 || {
+    smoke_diagnostics
+    bail "Unit did not start after installation"
+}
+unit=$(container_of unit)
 t_out=$(in_unit env FREEUNIT_DRUPAL_HEALTHCHECK_PATH=/user/login freeunit-drupal-smoke)
 t_rc=$?
+[ "$t_rc" -eq 0 ] || smoke_diagnostics
 check "smoke verifies bootstrap and HTTP 200 through Unit" "$(one_line "$t_out")" [ "$t_rc" -eq 0 ]
 sum_after=$(settings_sum)
 check "site:install left the read-only settings.php as it was" "$sum_after" [ "$sum_after" = "$sum_before" ]
-t_out=$(site_drush status --field=bootstrap)
+t_out=$(in_unit drush status --field=bootstrap)
 check "drush status reports bootstrap Successful" "$(one_line "$t_out")" has "$t_out" Successful
 
 # --- 5. Stack recipe and Redis ---
 
-t_out=$(site_drush recipe /www/recipes/freeunit_drupal_stack)
+t_out=$(in_unit drush recipe /www/recipes/freeunit_drupal_stack)
 t_rc=$?
 check "the recipe freeunit_drupal_stack applies" "$(one_line "$t_out")" [ "$t_rc" -eq 0 ]
 redis_enable=1
@@ -408,11 +432,12 @@ case "$succeeded_before:$items:$succeeded_after" in
         queued=$((items + succeeded_after - succeeded_before))
         check "the tag invalidation is queued" "$queued item(s)" [ "$queued" -ge 1 ] ;;
 esac
-t_out=$(site_drush p:queue-work)
+# A single chunk need not cover both startup and config invalidations.
+t_out=$(in_cron timeout 30 drush p:queue-work --finish --oneline)
 t_rc=$?
-check "drush p:queue-work succeeds" "$(one_line "$t_out")" [ "$t_rc" -eq 0 ]
+check "drush p:queue-work --finish succeeds" "$(one_line "$t_out")" [ "$t_rc" -eq 0 ]
 t_out=$(queue_stat number_of_items)
-check "the purge queue is empty afterwards" "$t_out item(s)" [ "$t_out" = 0 ]
+check "the purge queue is empty afterwards" "$t_out item(s), $items before processing" [ "$t_out" = 0 ]
 t_out=$(compose exec -T varnish varnishadm ban.list 2>&1)
 check "varnishadm ban.list holds the ban of config:system.site (dots escaped)" "$(one_line "$t_out")" \
     has "$t_out" 'config:system\.site'
