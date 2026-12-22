@@ -93,6 +93,12 @@ freeunit_drupal_drush() {
     "$FREEUNIT_DRUPAL_PROJECT_DIR/vendor/bin/drush" --root="$FREEUNIT_DRUPAL_DOCROOT" --no-interaction "$@"
 }
 
+# A failed status can still produce output. Require both the exit code and the field.
+_fd_bootstrap_successful() {
+    _fd_bs_status=$(freeunit_drupal_drush status --field=bootstrap 2>/dev/null) || return 1
+    [ "$_fd_bs_status" = Successful ]
+}
+
 # Die unless the project ships an executable drush.
 _fd_assert_drush() {
     _fd_export_layout

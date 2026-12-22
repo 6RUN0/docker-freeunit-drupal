@@ -1,0 +1,9 @@
+#!/bin/sh
+# Check an installed site in the web container without running install or upgrade.
+
+set -eu
+. /usr/local/lib/freeunit-drupal/lib.sh
+
+_fd_bootstrap_successful || freeunit_drupal_die "Drupal bootstrap failed"
+/usr/local/bin/freeunit-drupal-healthcheck --strict || freeunit_drupal_die "Unit HTTP check failed"
+echo "ok - Drupal bootstrap successful, Unit HTTP 200"

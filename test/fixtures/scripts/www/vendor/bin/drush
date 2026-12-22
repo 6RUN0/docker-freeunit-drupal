@@ -2,8 +2,11 @@
 #
 # drush stand-in of the scripts test: appends its argv and DRUSH_OPTIONS_URI to
 # /tmp/drush.log. FD_STUB_SQL=fail makes sql:query fail, FD_STUB_SQL=hang
-# makes it hang for 30 s, FD_STUB_BOOTSTRAP is what status prints,
-# FD_STUB_FAIL=<command> makes that command fail.
+# makes it hang for 30 s. The install tests use FD_STUB_SCHEMA_RESPONSE,
+# FD_STUB_SCHEMA_FAIL and /tmp/fd-stub-installed to model the database state.
+# FD_STUB_BOOTSTRAP is what status prints before installation;
+# FD_STUB_POST_BOOTSTRAP overrides it afterwards. FD_STUB_FAIL=<command>
+# makes that command fail.
 
 {
     printf 'drush'
@@ -13,23 +16,62 @@
     printf ' uri=%s\n' "${DRUSH_OPTIONS_URI:-}"
 } >>/tmp/drush.log
 
+fd_stub_command=
+fd_stub_is_schema_query=
 for fd_stub_arg in "$@"; do
     case "$fd_stub_arg" in
-        sql:query)
-            if [ "${FD_STUB_SQL:-ok}" = hang ]; then
-                exec sleep 30
-            fi
-            if [ "${FD_STUB_SQL:-ok}" = fail ]; then
-                echo 'stub: an earlier error line' >&2
-                echo 'stub: SQLSTATE[HY000] [2002] Connection refused' >&2
+        status | sql:query | site:install | cr | updb) [ -n "$fd_stub_command" ] || fd_stub_command=$fd_stub_arg ;;
+        *information_schema.tables*) fd_stub_is_schema_query=1 ;;
+    esac
+done
+
+case "$fd_stub_command" in
+    sql:query)
+        if [ -n "$fd_stub_is_schema_query" ]; then
+            if [ "${FD_STUB_SCHEMA_FAIL:-0}" = 1 ]; then
+                echo 'stub: schema query failed' >&2
                 exit 1
             fi
+            if [ -e /tmp/fd-stub-tables ]; then
+                echo REFUSE
+            else
+                printf '%s\n' "${FD_STUB_SCHEMA_RESPONSE-EMPTY_SCHEMA}"
+            fi
             exit 0
-            ;;
-        status)
+        fi
+        if [ "${FD_STUB_SQL:-ok}" = hang ]; then
+            exec sleep 30
+        fi
+        if [ "${FD_STUB_SQL:-ok}" = fail ]; then
+            echo 'stub: an earlier error line' >&2
+            echo 'stub: SQLSTATE[HY000] [2002] Connection refused' >&2
+            exit 1
+        fi
+        exit 0
+        ;;
+    status)
+        if [ -e /tmp/fd-stub-installed ]; then
+            printf '%s\n' "${FD_STUB_POST_BOOTSTRAP:-Successful}"
+        else
             printf '%s\n' "${FD_STUB_BOOTSTRAP:-}"
-            exit 0
-            ;;
+        fi
+        exit 0
+        ;;
+    site:install)
+        : >/tmp/fd-stub-tables
+        echo 'User password: FD_STUB_INSTALL_SECRET'
+        echo 'https://site.example.test/user/reset/FD_STUB_INSTALL_SECRET' >&2
+        if [ "${FD_STUB_FAIL:-}" = site:install ]; then
+            echo 'stub: site:install failed' >&2
+            exit 1
+        fi
+        : >/tmp/fd-stub-installed
+        exit 0
+        ;;
+esac
+
+for fd_stub_arg in "$@"; do
+    case "$fd_stub_arg" in
         "${FD_STUB_FAIL:-}")
             echo "stub: $fd_stub_arg failed" >&2
             exit 1

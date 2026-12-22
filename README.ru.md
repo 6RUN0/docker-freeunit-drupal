@@ -360,7 +360,7 @@ msmtp не держит очереди: его код 75 (`EX_TEMPFAIL`, рел�
 
 ## Скрипты Drupal в entrypoint
 
-Образ поставляет стартовую обвязку Drupal-сайта: четыре скрипта в
+Образ поставляет стартовую обвязку Drupal-сайта: пять скриптов в
 `/docker-entrypoint.d/` и библиотеку. Каждый **включается явно**: без своей
 переменной скрипт ничего не пишет и не меняет, поэтому обновление образа не
 меняет сайт, который ни одну из них не задаёт.
@@ -370,6 +370,7 @@ msmtp не держит очереди: его код 75 (`EX_TEMPFAIL`, рел�
 | `10-freeunit-drupal-writable-dirs.sh` | `FREEUNIT_DRUPAL_WRITABLE_DIRS` | останавливает старт, если хоть один каталог из списка недоступен для записи uid процесса; всегда предупреждает о незнакомом имени `FREEUNIT_DRUPAL_*` |
 | `20-freeunit-drupal-msmtp.sh` | `FREEUNIT_DRUPAL_SMTP_HOST` | пишет `/run/msmtprc` (0600) |
 | `30-freeunit-drupal-unit-config.sh` | `FREEUNIT_DRUPAL_UNIT_CONFIG=1` | рендерит конфигурацию Unit в `$ENTRYPOINT_GENERATED_DIR/freeunit-drupal.json` |
+| `80-freeunit-drupal-install.sh` | `FREEUNIT_DRUPAL_INSTALL=1` | устанавливает Drupal в пустую базу MariaDB |
 | `90-freeunit-drupal-upgrade.sh` | `FREEUNIT_DRUPAL_UPGRADE=1` | ждёт базу данных, затем на установленном сайте `drush cr`, `updb --yes`, `cr` |
 
 Когда они выполняются:
@@ -394,7 +395,8 @@ msmtp не держит очереди: его код 75 (`EX_TEMPFAIL`, рел�
 | `000_` - `099_` | до `10-` |
 | `100_` - `199_` | между `10-` и `20-` |
 | `200_` - `299_` | между `20-` и `30-` |
-| `300_` - `899_` | между `30-` и `90-` |
+| `300_` - `799_` | между `30-` и `80-` |
+| `800_` - `899_` | между `80-` и `90-` |
 | `900_` - `999_` | после `90-` |
 
 Например, `000_configure.sh` - раньше всех, `500_install.sh` - между
@@ -436,7 +438,7 @@ freeunit_drupal_drush status --field=bootstrap
 
 Все имена начинаются с `FREEUNIT_DRUPAL_`; префиксы `FREEUNIT_DRUPAL_`,
 `freeunit_drupal_` и `_fd_` зарезервированы за образом, рядом с `UNIT_*`,
-`ENTRYPOINT_*` и `_ep_*` базы. Флаг (`_UNIT_CONFIG`, `_UPGRADE`) принимает
+`ENTRYPOINT_*` и `_ep_*` базы. Флаг (`_UNIT_CONFIG`, `_INSTALL`, `_UPGRADE`) принимает
 только "не задан", пусто, `0` (выключен) или `1` (включён); любое другое
 значение, в том числе `yes` и `true`, останавливает старт. `_SMTP_TLS` и
 `_SMTP_AUTH` принимают только `on` и `off`.
@@ -464,6 +466,9 @@ freeunit_drupal_drush status --field=bootstrap
 | `SMTP_USER` | не задана | пользователь SMTP |
 | `SMTP_PASSWORD_FILE` | не задана | абсолютный путь читаемого файла с паролем, без `'`; msmtp читает его при отправке |
 | `MSMTP_TEMPLATE` | не задана | свой шаблон msmtp вместо встроенной учётной записи |
+| `INSTALL` | не задана | `1` включает `80-` в роли cron |
+| `INSTALL_PROFILE` | `minimal` | машинное имя профиля, не путь |
+| `INSTALL_LOCALE` | `en` | язык установки, например `pt-BR` |
 | `UPGRADE` | не задана | `1` включает `90-` |
 | `UPGRADE_DB_WAIT` | `60` | секунды ожидания базы данных |
 | `HEALTHCHECK_HOST` | не задана, обязательна | `Host` для `freeunit-drupal-healthcheck` |
@@ -540,6 +545,34 @@ script`); файл с ней остался от прошлого старта �
 
 `logfile -` пишет каждую доставку, включая адреса получателей, в лог
 контейнера: это персональные данные, срок их хранения решает сайт.
+
+### Первая установка и проверка сайта
+
+Задайте `FREEUNIT_DRUPAL_INSTALL=1` только в одном контейнере cron.
+Для каждого задания CI или локального окружения выделите отдельную базу
+MariaDB. Отключите установщик сайта: `500_install.sh` идёт раньше `80-`.
+До конца установки не запускайте другие процессы, которые пишут в базу.
+Проверка пустоты и установка не атомарны: Drush может удалить таблицы,
+созданные между ними.
+
+Все команды Drush должны использовать одни и те же настройки, URI и базу.
+Учётная запись должна видеть все таблицы этой базы и не иметь доступа
+к базам других сайтов. Не переопределяйте базу для установки в настройках
+Drush. В веб-роли хук прерывает запуск. В cron он ждёт MariaDB до
+`FREEUNIT_DRUPAL_UPGRADE_DB_WAIT` секунд и пропускает сайт, если Drupal
+загружается. Иначе хук требует пустую схему, запускает `site:install`
+и проверяет загрузку Drupal перед `90-`. Хук скрывает вывод установщика
+с данными для входа. При ошибке он останавливает запуск без очистки базы.
+После частичной установки проверьте базу и повторите попытку на новой
+пустой базе. Чтобы отключить установку, уберите флаг.
+
+После установки запустите `freeunit-drupal-smoke` в работающем веб-контейнере.
+Задайте `DRUSH_OPTIONS_URI` и `FREEUNIT_DRUPAL_HEALTHCHECK_HOST` для одного
+сайта. Если главная страница перенаправляет запросы, укажите в
+`FREEUNIT_DRUPAL_HEALTHCHECK_PATH` общедоступный путь Drupal, например
+`/user/login`. Код выхода 0 требует успешной загрузки Drupal через Drush
+и ответа HTTP 200 через Unit. В отличие от обычного healthcheck, команда
+считает перенаправления ошибкой. Она не устанавливает и не обновляет сайт.
 
 ### Обновление
 
@@ -757,6 +790,7 @@ docker run --read-only --cap-drop=ALL --security-opt=no-new-privileges \
    `freeunit_drupal_` и `_fd_` зарезервированы.
 2. Имена скриптов `/docker-entrypoint.d/10-freeunit-drupal-writable-dirs.sh`,
    `20-freeunit-drupal-msmtp.sh`, `30-freeunit-drupal-unit-config.sh`,
+   `80-freeunit-drupal-install.sh`,
    `90-freeunit-drupal-upgrade.sh`; правило слотов из
    [Порядок и скрипты сайта](#порядок-и-скрипты-сайта); инвариант "скрипт
    образа без своей переменной ничего не пишет и не меняет", поэтому новый
@@ -764,6 +798,7 @@ docker run --read-only --cap-drop=ALL --security-opt=no-new-privileges \
    сайта.
 3. Пути `/usr/local/bin/freeunit-drupal-sendmail`,
    `/usr/local/bin/freeunit-drupal-healthcheck`,
+   `/usr/local/bin/freeunit-drupal-smoke`,
    `/usr/local/bin/freeunit-drupal-tmp-cleanup`; ini
    `05-freeunit-drupal-sendmail.ini` в `cli` и `embed`; `/usr/sbin/sendmail`
    как обёртка; `/run/msmtprc` и его первая строка `# freeunit-drupal`;

@@ -280,7 +280,9 @@ would hide together with the configuration.
   immutable tag by the release policy of the image. A real site also pins the
   digest (`...:0.5.5-php8.4@sha256:...`): the tag is only as safe as the write
   access to the registry.
+
 - Other images: tag and index digest.
+
 - Composer: the lock. Update it with the Composer of the image, as your uid:
 
   ```sh
@@ -296,7 +298,8 @@ replaced by the given image (the layers of that image must be the first layers
 of the site image, else `Bail out!`), runs the stack in its own compose project
 `freeunit-drupal-e2e-<pid>` without published ports, and prints TAP: start
 under the fragment, secrets, the scripts of the image before and after the
-installation, `site:install` with a read-only `settings.php`, the recipe,
+installation, refusal of an occupied schema, first install and repeat with
+a read-only `settings.php`, `freeunit-drupal-smoke` through Unit, the recipe,
 Redis with and without the password, Varnish keeping its cache while unit is
 recreated, hits and misses, `Host` with the published port, the purge from
 the queue to the ban, its selectivity on a tagged page, the BAN refusals, the

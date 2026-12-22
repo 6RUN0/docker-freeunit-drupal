@@ -218,8 +218,8 @@ if start_web web "$app_uid" \
     check "web: generated dir holds freeunit-drupal.json only" "$(one_line "$t_files")" [ "$t_files" = freeunit-drupal.json ]
 
     t_order=$(logs web | sed -n 's|.*launching /docker-entrypoint.d/||p' | tr '\n' ' ')
-    t_expected='000_site.sh 10-freeunit-drupal-writable-dirs.sh 20-freeunit-drupal-msmtp.sh 30-freeunit-drupal-unit-config.sh 500_site.sh 90-freeunit-drupal-upgrade.sh 999_site.sh '
-    check "web: scripts run in byte order 000_ 10- 20- 30- 500_ 90- 999_" "$t_order" [ "$t_order" = "$t_expected" ]
+    t_expected='000_site.sh 10-freeunit-drupal-writable-dirs.sh 20-freeunit-drupal-msmtp.sh 30-freeunit-drupal-unit-config.sh 500_site.sh 80-freeunit-drupal-install.sh 90-freeunit-drupal-upgrade.sh 999_site.sh '
+    check "web: scripts run in byte order 000_ 10- 20- 30- 500_ 80- 90- 999_" "$t_order" [ "$t_order" = "$t_expected" ]
     t_logs=$(logs web)
     check "web: site script sources lib.sh and logs through it" "no such line" has "$t_logs" 'freeunit-drupal: site script 500 sourced lib.sh'
     check "web: unknown FREEUNIT_DRUPAL_SMTP_HOTS is warned about" "no warning" \
@@ -304,6 +304,13 @@ if start_web web "$app_uid" \
     t_r=$(in_c web 'cat /tmp/drush.log')
     check "web: upgrade runs updb in the web role too" "$(one_line "$t_r")" \
         has "$t_r" "drush --root=/www/web --no-interaction updb --yes"
+
+    t_r=$(in_c web 'freeunit-drupal-smoke; echo rc=$?')
+    check "smoke: bootstrap and HTTP 200" "$(one_line "$t_r")" has "$t_r" 'rc=0'
+    t_r=$(in_c web 'FD_STUB_BOOTSTRAP=Failed freeunit-drupal-smoke; echo rc=$?')
+    check "smoke: failed bootstrap rejects HTTP 200" "$(one_line "$t_r")" has "$t_r" 'rc=1'
+    t_r=$(in_c web 'FREEUNIT_DRUPAL_HEALTHCHECK_PROTO=http freeunit-drupal-smoke; echo rc=$?')
+    check "smoke: HTTP 500 fails after bootstrap" "$(one_line "$t_r")" has "$t_r" 'rc=1'
 
     t_r=$(in_c web 'freeunit-drupal-healthcheck; echo rc=$?')
     check "healthcheck: X-Forwarded-Proto https by default, 500 otherwise: exit 0" "$(one_line "$t_r")" [ "$t_r" = rc=0 ]
@@ -398,6 +405,14 @@ fi
 
 expect_refusal flag-upgrade 90-freeunit-drupal-upgrade.sh "FREEUNIT_DRUPAL_UPGRADE must be empty, 0 or 1, got 'yes'" \
     -e FREEUNIT_DRUPAL_UPGRADE=yes "$site_image" supercronic
+expect_refusal flag-install 80-freeunit-drupal-install.sh "FREEUNIT_DRUPAL_INSTALL must be empty, 0 or 1, got 'yes'" \
+    -e FREEUNIT_DRUPAL_INSTALL=yes "$site_image" supercronic
+expect_refusal install-web 80-freeunit-drupal-install.sh 'installation refused in web role' \
+    -e FREEUNIT_DRUPAL_INSTALL=1 "$site_image"
+expect_refusal install-profile 80-freeunit-drupal-install.sh 'invalid installation profile' \
+    -e FREEUNIT_DRUPAL_INSTALL=1 -e FREEUNIT_DRUPAL_INSTALL_PROFILE='../standard' "$site_image" supercronic
+expect_refusal install-locale 80-freeunit-drupal-install.sh 'invalid installation locale' \
+    -e FREEUNIT_DRUPAL_INSTALL=1 -e FREEUNIT_DRUPAL_INSTALL_LOCALE=en_US "$site_image" supercronic
 expect_refusal flag-unit 30-freeunit-drupal-unit-config.sh "FREEUNIT_DRUPAL_UNIT_CONFIG must be empty, 0 or 1, got 'true'" \
     -e FREEUNIT_DRUPAL_UNIT_CONFIG=true "$site_image" supercronic
 expect_refusal undefined 30-freeunit-drupal-unit-config.sh 'undefined variable SITE_UNSET_ONE; undefined variable SITE_UNSET_TWO' \
@@ -452,6 +467,16 @@ check "db-hang: a probe that hangs 30 s still stops the start within 12 s of a 4
     [ "$t_r_took" -le 12 ]
 expect_refusal updb-fails 90-freeunit-drupal-upgrade.sh 'drush updb --yes failed' \
     -e FREEUNIT_DRUPAL_UPGRADE=1 -e FD_STUB_BOOTSTRAP=Successful -e FD_STUB_FAIL=updb "$site_image" supercronic
+expect_refusal install-command-fails 80-freeunit-drupal-install.sh 'site:install failed' \
+    -e FREEUNIT_DRUPAL_INSTALL=1 -e FD_STUB_FAIL=site:install "$site_image" supercronic
+t_r=$(logs install-command-fails)
+check "install-command-fails: generated credentials are absent from logs" "secret found" \
+    lacks "$t_r" FD_STUB_INSTALL_SECRET
+expect_refusal install-bootstrap-fails 80-freeunit-drupal-install.sh 'bootstrap failed after installation' \
+    -e FREEUNIT_DRUPAL_INSTALL=1 -e FD_STUB_POST_BOOTSTRAP=Failed "$site_image" supercronic
+t_r=$(logs install-bootstrap-fails)
+check "install-bootstrap-fails: generated credentials are absent from logs" "secret found" \
+    lacks "$t_r" FD_STUB_INSTALL_SECRET
 
 # Every documented variable at a neutral value: none is reported unknown.
 set --
@@ -459,12 +484,12 @@ for t_var in PROJECT_DIR DOCROOT WRITABLE_DIRS UNIT_TEMPLATE UNIT_LISTEN UNIT_MA
     UNIT_PROCESSES_MAX UNIT_PROCESSES_SPARE UNIT_PROCESS_IDLE_TIMEOUT UNIT_LIMITS_TIMEOUT \
     UNIT_LIMITS_REQUESTS PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_POST_MAX_SIZE \
     PHP_UPLOAD_MAX_FILESIZE PHP_TIMEZONE SMTP_HOST SMTP_PORT SMTP_FROM SMTP_TLS SMTP_AUTH \
-    SMTP_USER SMTP_PASSWORD_FILE MSMTP_TEMPLATE UPGRADE_DB_WAIT HEALTHCHECK_HOST \
+    SMTP_USER SMTP_PASSWORD_FILE MSMTP_TEMPLATE INSTALL INSTALL_PROFILE INSTALL_LOCALE UPGRADE_DB_WAIT HEALTHCHECK_HOST \
     HEALTHCHECK_PORT HEALTHCHECK_PATH HEALTHCHECK_PROTO HEALTHCHECK_TIMEOUT RUN_UID RUN_GID \
     TMP_DIR HARDENING_CRONTAB HARDENING_WRITABLE_DIRS HARDENING_HOST HARDENING_ENV_FILE; do
     set -- "$@" -e "FREEUNIT_DRUPAL_$t_var="
 done
-if start_cron known "$app_uid" "$@" -e FREEUNIT_DRUPAL_UNIT_CONFIG=0 -e FREEUNIT_DRUPAL_UPGRADE=0 \
+if start_cron known "$app_uid" "$@" -e FREEUNIT_DRUPAL_UNIT_CONFIG=0 -e FREEUNIT_DRUPAL_INSTALL=0 -e FREEUNIT_DRUPAL_UPGRADE=0 \
     -e FREEUNIT_DRUPAL_PHP_APC_SHM_SIZE=64M "$site_image" supercronic; then
     t_r=$(logs known | grep 'unknown variable')
     if [ "$(printf '%s\n' "$t_r" | grep -c .)" = 1 ] \
@@ -472,6 +497,38 @@ if start_cron known "$app_uid" "$@" -e FREEUNIT_DRUPAL_UNIT_CONFIG=0 -e FREEUNIT
         ok "known: every documented FREEUNIT_DRUPAL_* name is known, the removed APC_SHM_SIZE is not"
     else
         fail "known: every documented FREEUNIT_DRUPAL_* name is known, the removed APC_SHM_SIZE is not" "$(one_line "$t_r")"
+    fi
+
+    # Keep the container running: its tmpfs call log disappears on exit.
+    check "install: disabled does not call Drush" "" in_c known 'test ! -e /tmp/drush.log'
+    for t_schema_case in error empty refuse unexpected multiline; do
+        case "$t_schema_case" in
+            error) t_env=FD_STUB_SCHEMA_FAIL=1 ;;
+            empty) t_env=FD_STUB_SCHEMA_RESPONSE= ;;
+            refuse) t_env=FD_STUB_SCHEMA_RESPONSE=REFUSE ;;
+            unexpected) t_env=FD_STUB_SCHEMA_RESPONSE=UNKNOWN ;;
+            multiline) t_env='FD_STUB_SCHEMA_RESPONSE=EMPTY_SCHEMA
+EXTRA' ;;
+        esac
+        if ! t_r=$(docker exec -e FREEUNIT_DRUPAL_INSTALL=1 -e "$t_env" "$prefix-known" \
+            /docker-entrypoint.d/80-freeunit-drupal-install.sh 2>&1) \
+            && has "$t_r" 'cannot verify empty database'; then
+            ok "install: rejects schema response $t_schema_case"
+        else
+            fail "install: rejects schema response $t_schema_case" "$(one_line "$t_r")"
+        fi
+    done
+    check "install: no unsafe site:install" "" in_c known \
+        'grep -q information_schema.tables /tmp/drush.log && ! grep -q site:install /tmp/drush.log'
+    t_hook=/docker-entrypoint.d/80-freeunit-drupal-install.sh
+    if ! t_r=$(in_c known "FREEUNIT_DRUPAL_INSTALL=1 FD_STUB_FAIL=site:install $t_hook") \
+        && has "$t_r" 'site:install failed' \
+        && ! t_r=$(in_c known "FREEUNIT_DRUPAL_INSTALL=1 $t_hook") \
+        && has "$t_r" 'cannot verify empty database' \
+        && [ "$(in_c known 'grep -c site:install /tmp/drush.log')" = 1 ]; then
+        ok "install: partial install cannot trigger a second site:install"
+    else
+        fail "install: partial install cannot trigger a second site:install"
     fi
 fi
 
@@ -492,6 +549,46 @@ docker rm -f "$prefix-round" >/dev/null 2>&1
 
 # --- Cron role: upgrade, authenticated mail ---
 
+if start_cron install "$app_uid" -e FREEUNIT_DRUPAL_INSTALL=1 -e FREEUNIT_DRUPAL_UPGRADE=1 \
+    -e DRUSH_OPTIONS_URI=https://site.example.test "$site_image" supercronic; then
+    t_r=$(in_c install 'cat /tmp/drush.log')
+    t_calls=$(in_c install 'grep "^drush " /tmp/drush.log | cut -d " " -f 4 | paste -sd, -')
+    check "install: verify bootstrap before upgrade" "$t_calls" \
+        [ "$t_calls" = 'sql:query,status,sql:query,site:install,status,sql:query,status,cr,updb,cr' ]
+    check "install: no password argument" "" lacks "$t_r" '--account-pass'
+    check "install: schema query suppresses column names" "$(one_line "$t_r")" \
+        has "$t_r" '--extra=--skip-column-names'
+    check "install: schema query checks information_schema.tables" "$(one_line "$t_r")" \
+        has "$t_r" 'information_schema.tables'
+    check "install: defaults are minimal and en, with non-interactive confirmation" "$(one_line "$t_r")" \
+        has "$t_r" 'site:install minimal --locale=en --yes'
+    t_logs=$(logs install)
+    check "install: completion is logged" "no completion line" \
+        has "$t_logs" 'Drupal installation complete'
+    check "install: generated password is absent from logs" "secret found" \
+        lacks "$t_logs" FD_STUB_INSTALL_SECRET
+fi
+
+if start_cron install-options "$app_uid" -e FREEUNIT_DRUPAL_INSTALL=1 \
+    -e FREEUNIT_DRUPAL_INSTALL_PROFILE=standard -e FREEUNIT_DRUPAL_INSTALL_LOCALE=pt-BR \
+    "$site_image" supercronic; then
+    t_r=$(in_c install-options 'cat /tmp/drush.log')
+    check "install-options: profile and locale are separate arguments" "$(one_line "$t_r")" \
+        has "$t_r" 'site:install standard --locale=pt-BR --yes'
+fi
+
+if start_cron install-existing "$app_uid" -e FREEUNIT_DRUPAL_INSTALL=1 \
+    -e FD_STUB_BOOTSTRAP=Successful "$site_image" supercronic; then
+    t_r=$(in_c install-existing 'cat /tmp/drush.log')
+    check "install-existing: no schema query or site:install" "$(one_line "$t_r")" \
+        lacks "$t_r" 'information_schema.tables'
+    check "install-existing: site:install is skipped" "$(one_line "$t_r")" \
+        lacks "$t_r" 'site:install'
+    t_logs=$(logs install-existing)
+    check "install-existing: skip is logged" "no skip line" \
+        has "$t_logs" 'Drupal already installed, skipping installation'
+fi
+
 if start_cron upgrade "$app_uid" -e FREEUNIT_DRUPAL_UPGRADE=1 -e FD_STUB_BOOTSTRAP=Successful \
     -e DRUSH_OPTIONS_URI=https://site.example.test "$site_image" supercronic; then
     t_r=$(in_c upgrade 'grep -v -e " sql:query " -e " status " /tmp/drush.log')
@@ -501,7 +598,7 @@ drush --root=/www/web --no-interaction cr uri=https://site.example.test'
     check "upgrade: exactly cr, updb --yes, cr with --root, --no-interaction and DRUSH_OPTIONS_URI" \
         "$(one_line "$t_r")" [ "$t_r" = "$t_expected" ]
     t_order=$(logs upgrade | sed -n 's|.*launching /docker-entrypoint.d/||p' | tr '\n' ' ')
-    t_expected='000_site.sh 10-freeunit-drupal-writable-dirs.sh 20-freeunit-drupal-msmtp.sh 30-freeunit-drupal-unit-config.sh 500_site.sh 90-freeunit-drupal-upgrade.sh 999_site.sh '
+    t_expected='000_site.sh 10-freeunit-drupal-writable-dirs.sh 20-freeunit-drupal-msmtp.sh 30-freeunit-drupal-unit-config.sh 500_site.sh 80-freeunit-drupal-install.sh 90-freeunit-drupal-upgrade.sh 999_site.sh '
     check "upgrade: cron runs the scripts in the same order" "$t_order" [ "$t_order" = "$t_expected" ]
     t_r=$(logs upgrade)
     check "upgrade: no web-role warning in the cron role" "warned" lacks "$t_r" 'upgrade runs in the web role'

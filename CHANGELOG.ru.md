@@ -10,6 +10,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `FREEUNIT_DRUPAL_INSTALL=1` включает установку Drupal перед обновлением
+  в одном контейнере cron с отдельной пустой базой MariaDB.
+- `freeunit-drupal-smoke` проверяет загрузку Drupal и ответ HTTP 200 через
+  Unit. В отличие от обычного healthcheck, команда считает перенаправление
+  на установщик ошибкой.
+
 ## [0.5.5] - 2026-12-22
 
 ### Changed

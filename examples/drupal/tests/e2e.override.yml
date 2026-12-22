@@ -1,3 +1,6 @@
 services:
+  mariadb:
+    volumes:
+      - ./tests/occupied.sql:/docker-entrypoint-initdb.d/occupied.sql:ro
   varnish:
     ports: !reset []

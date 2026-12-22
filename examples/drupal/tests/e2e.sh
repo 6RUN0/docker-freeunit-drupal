@@ -235,7 +235,6 @@ fi
 chmod 0444 "$work/secrets"/*
 docker run --rm --user 0:0 --network none -v "$work/tmp:/d" --entrypoint chown "$image" 65532:65532 /d \
     || bail "cannot chown the tmp dir"
-admin_pass=$(new_secret)
 printf '%s\n' "SITE_IMAGE=$site_image" "FREEUNIT_DRUPAL_TMP_DIR=$tmp_dir" \
     "SITE_DB_PASSWORD_FILE=$work/secrets/db_password" \
     "SITE_DB_ROOT_PASSWORD_FILE=$work/secrets/db_root_password" \
@@ -285,13 +284,43 @@ check "drush reaches the database" "$(one_line "$t_out")" [ "$(code "$t_out")" =
 # --- 4. Installation ---
 
 settings_sum() { in_unit sha256sum /www/web/sites/default/settings.php; }
+install_site() {
+    compose exec -T -e FREEUNIT_DRUPAL_INSTALL=1 -e "SITE_DB_NAME=$1" cron \
+        /docker-entrypoint.d/80-freeunit-drupal-install.sh 2>&1
+}
 sum_before=$(settings_sum)
-if site_drush site:install minimal --yes --account-name=admin --account-pass="$admin_pass" \
-    --site-name=freeunit-drupal-e2e >"$work/install.log" 2>&1; then
-    ok "drush site:install minimal"
+if in_unit freeunit-drupal-smoke >/dev/null; then
+    fail "smoke rejects an uninstalled site"
 else
-    fail "drush site:install minimal" "$(one_line "$(tail -n 5 "$work/install.log")")"
+    ok "smoke rejects an uninstalled site"
 fi
+if in_unit freeunit-drupal-healthcheck --strict >/dev/null; then
+    fail "strict HTTP check rejects the installer redirect"
+else
+    ok "strict HTTP check rejects the installer redirect"
+fi
+t_out=$(install_site occupied)
+t_rc=$?
+if [ "$t_rc" -ne 0 ] && has "$t_out" 'cannot verify empty database'; then
+    ok "80- refuses an occupied database without Drupal"
+else
+    bail "80- did not reject the occupied database at the schema check"
+fi
+t_out=$(site_drush sql:query 'SELECT id FROM occupied.guard_row')
+check "80- left the unrelated row intact" "$(one_line "$t_out")" [ "$(code "$t_out")" = 42 ]
+t_out=$(install_site drupal) || bail "80- failed on an empty database"
+check "80- installed Drupal" "" has "$t_out" 'Drupal installation complete'
+check "80- hides Drush credentials" "" lacks "$t_out" 'User password:'
+check "80- hides one-time login links" "" lacks "$t_out" '/user/reset/'
+t_uuid=$(site_drush config:get system.site uuid --format=string) || bail "cannot read site UUID"
+[ -n "$t_uuid" ] || bail "empty site UUID"
+t_out=$(install_site drupal) || bail "80- failed on the installed site"
+check "80- skips an installed site" "" has "$t_out" 'Drupal already installed, skipping installation'
+t_after=$(site_drush config:get system.site uuid --format=string) || bail "cannot reread site UUID"
+check "80- preserves the site UUID" "" [ "$t_uuid" = "$t_after" ]
+t_out=$(in_unit env FREEUNIT_DRUPAL_HEALTHCHECK_PATH=/user/login freeunit-drupal-smoke)
+t_rc=$?
+check "smoke verifies bootstrap and HTTP 200 through Unit" "$(one_line "$t_out")" [ "$t_rc" -eq 0 ]
 sum_after=$(settings_sum)
 check "site:install left the read-only settings.php as it was" "$sum_after" [ "$sum_after" = "$sum_before" ]
 t_out=$(site_drush status --field=bootstrap)

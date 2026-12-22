@@ -17,11 +17,15 @@ fd_proto=${FREEUNIT_DRUPAL_HEALTHCHECK_PROTO:-https}
 fd_timeout=${FREEUNIT_DRUPAL_HEALTHCHECK_TIMEOUT:-20}
 if [ "$fd_proto" = https ]; then fd_forwarded_port=443; else fd_forwarded_port=80; fi
 
-curl -fsS -o /dev/null --max-time "$fd_timeout" \
+fd_code=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time "$fd_timeout" \
     -H "Host: $fd_host" \
     -H 'User-Agent: freeunit-drupal-healthcheck' \
     -H 'X-Forwarded-For: 127.0.0.1' \
     -H "X-Forwarded-Host: $fd_host" \
     -H "X-Forwarded-Port: $fd_forwarded_port" \
     -H "X-Forwarded-Proto: $fd_proto" \
-    "http://127.0.0.1:$fd_port$fd_path" || exit 1
+    "http://127.0.0.1:$fd_port$fd_path") || exit 1
+if [ "${1:-}" = --strict ] && [ "$fd_code" != 200 ]; then
+    echo "freeunit-drupal-healthcheck: expected HTTP 200, got $fd_code" >&2
+    exit 1
+fi

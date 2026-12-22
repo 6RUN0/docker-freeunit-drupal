@@ -134,17 +134,17 @@ read_cron_marker() {
 }
 
 # Without their variables the image's /docker-entrypoint.d scripts only run:
-# exactly the four launching lines, no line of their own, nothing written.
+# exactly the five launching lines, no line of their own, nothing written.
 # Args: <container>
 assert_image_scripts_idle() {
     local target=$1 launched own written
     launched="$(docker logs "$target" 2>&1 | grep -c 'launching /docker-entrypoint.d/[0-9][0-9]-freeunit-drupal-' || true)"
-    [ "$launched" = 4 ] || fail_with_logs "expected 4 image scripts launched, got $launched" "$target"
+    [ "$launched" = 5 ] || fail_with_logs "expected 5 image scripts launched, got $launched" "$target"
     own="$(docker logs "$target" 2>&1 | grep 'freeunit-drupal:' || true)"
     [ -z "$own" ] || fail_with_logs "image scripts logged without being enabled: $own" "$target"
     written="$(docker exec "$target" sh -c 'ls /run/msmtprc /run/docker-entrypoint.d/freeunit-drupal.json 2>/dev/null' || true)"
     [ -z "$written" ] || fail_with_logs "image scripts wrote without being enabled: $written" "$target"
-    echo "==> $target: the four image scripts ran and wrote nothing"
+    echo "==> $target: the five image scripts ran and wrote nothing"
 }
 
 # Assert the logs of <container> carry none of LOG_ERROR_PATTERN.

@@ -350,7 +350,7 @@ Keep credentials out of the world-readable `/etc/msmtprc`: the template uses
 
 ## Drupal entrypoint scripts
 
-The image ships the start-up plumbing a Drupal site needs as four scripts in
+The image ships the start-up plumbing a Drupal site needs as five scripts in
 `/docker-entrypoint.d/` plus a library. Each is **opt-in**: without its
 variable a script writes nothing and changes nothing, so an image upgrade does
 not change a site that sets none of them.
@@ -360,6 +360,7 @@ not change a site that sets none of them.
 | `10-freeunit-drupal-writable-dirs.sh` | `FREEUNIT_DRUPAL_WRITABLE_DIRS` | stops the start unless every listed directory is writable for the process uid; always warns about an unknown `FREEUNIT_DRUPAL_*` name |
 | `20-freeunit-drupal-msmtp.sh` | `FREEUNIT_DRUPAL_SMTP_HOST` | writes `/run/msmtprc` (0600) |
 | `30-freeunit-drupal-unit-config.sh` | `FREEUNIT_DRUPAL_UNIT_CONFIG=1` | renders the Unit configuration into `$ENTRYPOINT_GENERATED_DIR/freeunit-drupal.json` |
+| `80-freeunit-drupal-install.sh` | `FREEUNIT_DRUPAL_INSTALL=1` | installs Drupal in an empty MariaDB database |
 | `90-freeunit-drupal-upgrade.sh` | `FREEUNIT_DRUPAL_UPGRADE=1` | waits for the database, then `drush cr`, `updb --yes`, `cr` on an installed site |
 
 When they run:
@@ -385,7 +386,8 @@ lands next to the image's two-digit ones:
 | `000_` to `099_` | before `10-` |
 | `100_` to `199_` | between `10-` and `20-` |
 | `200_` to `299_` | between `20-` and `30-` |
-| `300_` to `899_` | between `30-` and `90-` |
+| `300_` to `799_` | between `30-` and `80-` |
+| `800_` to `899_` | between `80-` and `90-` |
 | `900_` to `999_` | after `90-` |
 
 For example `000_configure.sh` before everything, `500_install.sh` between the
@@ -427,7 +429,7 @@ functions, and every `_fd_*` name, are implementation details.
 
 All names start with `FREEUNIT_DRUPAL_`; the prefixes `FREEUNIT_DRUPAL_`,
 `freeunit_drupal_` and `_fd_` are reserved for the image, next to the base's
-`UNIT_*`, `ENTRYPOINT_*` and `_ep_*`. A flag (`_UNIT_CONFIG`, `_UPGRADE`)
+`UNIT_*`, `ENTRYPOINT_*` and `_ep_*`. A flag (`_UNIT_CONFIG`, `_INSTALL`, `_UPGRADE`)
 accepts only unset, empty, `0` (off) or `1` (on); any other value, `yes` or
 `true` included, stops the start. `_SMTP_TLS` and `_SMTP_AUTH` accept only
 `on` and `off`.
@@ -455,6 +457,9 @@ accepts only unset, empty, `0` (off) or `1` (on); any other value, `yes` or
 | `SMTP_USER` | unset | SMTP user |
 | `SMTP_PASSWORD_FILE` | unset | absolute path of a readable file with the password, without `'`; read by msmtp at send time |
 | `MSMTP_TEMPLATE` | unset | own msmtp template instead of the built-in account |
+| `INSTALL` | unset | `1` enables `80-` in the cron role |
+| `INSTALL_PROFILE` | `minimal` | profile machine name, not a path |
+| `INSTALL_LOCALE` | `en` | installation language, e.g. `pt-BR` |
 | `UPGRADE` | unset | `1` enables `90-` |
 | `UPGRADE_DB_WAIT` | `60` | seconds to wait for the database |
 | `HEALTHCHECK_HOST` | unset, required | `Host` of `freeunit-drupal-healthcheck` |
@@ -531,6 +536,31 @@ with it is from a previous start on the same `/run` and is rewritten.
 
 `logfile -` writes each delivery, recipient addresses included, to the
 container log: personal data whose retention is the site's to decide.
+
+### First install and smoke test
+
+Set `FREEUNIT_DRUPAL_INSTALL=1` only on a single cron container with an
+isolated MariaDB database per CI job or local stack. Disable any site
+installer first: `500_install.sh` runs before `80-`. Keep other writers
+stopped until installation finishes. The emptiness check and Drush install
+are not atomic: Drush can drop tables created between them.
+
+Use the same settings, URI and database for all Drush commands. The account
+must see every table in that database and have no access to other site
+databases. Do not override the installation database in Drush configuration.
+The hook refuses the web role, waits up to `FREEUNIT_DRUPAL_UPGRADE_DB_WAIT`
+seconds for MariaDB and skips a site that bootstraps. Otherwise it requires
+an empty schema, runs `site:install` and verifies bootstrap before `90-`.
+Installer output is suppressed because it includes credentials. On failure
+the hook stops startup without cleaning up. Inspect the database and use
+a fresh empty one to retry a partial install. Unset the flag to disable it.
+
+Run `freeunit-drupal-smoke` inside the running web container after installation.
+Set `DRUSH_OPTIONS_URI` and `FREEUNIT_DRUPAL_HEALTHCHECK_HOST` for the same
+site. Choose a public Drupal route such as `/user/login` with
+`FREEUNIT_DRUPAL_HEALTHCHECK_PATH` if the home page redirects. Exit 0 requires
+Drush bootstrap and HTTP 200 through Unit. Unlike the default healthcheck,
+the smoke test rejects redirects. It never runs installation or updates.
 
 ### Upgrade
 
@@ -746,6 +776,7 @@ minor version (0.x).
    `FREEUNIT_DRUPAL_`, `freeunit_drupal_` and `_fd_` are reserved.
 2. The script names `/docker-entrypoint.d/10-freeunit-drupal-writable-dirs.sh`,
    `20-freeunit-drupal-msmtp.sh`, `30-freeunit-drupal-unit-config.sh`,
+   `80-freeunit-drupal-install.sh`,
    `90-freeunit-drupal-upgrade.sh`; the slot rule of
    [Order and site scripts](#order-and-site-scripts); and the invariant that an
    image script without its variable writes and changes nothing, so a new
@@ -753,6 +784,7 @@ minor version (0.x).
    scripts.
 3. The paths `/usr/local/bin/freeunit-drupal-sendmail`,
    `/usr/local/bin/freeunit-drupal-healthcheck`,
+   `/usr/local/bin/freeunit-drupal-smoke`,
    `/usr/local/bin/freeunit-drupal-tmp-cleanup`; the ini
    `05-freeunit-drupal-sendmail.ini` in `cli` and `embed`; `/usr/sbin/sendmail`
    as the wrapper; `/run/msmtprc` and its first line `# freeunit-drupal`;
