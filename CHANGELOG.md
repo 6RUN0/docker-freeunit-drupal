@@ -10,13 +10,19 @@ release records the base image and PHP versions it ships.
 
 ## [Unreleased]
 
-## [0.5.3] - 2026-12-22
+## [0.5.4] - 2026-12-22
 
 ### Security
 
+- The example locks Drupal 11.5.1, Guzzle 7.19.1 and Twig 3.32.1 to resolve
+  six Composer advisories. The base image does not include Drupal.
 - Build supercronic v0.2.52 with Go 1.27.5 and update the Debian packages
   `login.defs` and `passwd`. The PHP 8.3, 8.4 (default) and 8.5 images use
   `freeunit-php` 0.4.1.
+
+## [0.5.3] - 2026-12-22
+
+Publication stopped at the Composer audit. Use 0.5.4.
 
 ## [0.5.2] - 2026-12-16
 
@@ -424,7 +430,8 @@ Initial release.
 - Documentation: `README.md` / `README.ru.md` (runtime roles, env vars,
   security posture) and `CLAUDE.md` for repository guidance.
 
-[0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.3
+[0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4
+[0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.3
 [0.5.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.2
 [0.5.1]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.1
 [0.5.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.0

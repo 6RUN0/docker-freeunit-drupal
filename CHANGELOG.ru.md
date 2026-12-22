@@ -10,13 +10,19 @@
 
 ## [Unreleased]
 
-## [0.5.3] - 2026-12-22
+## [0.5.4] - 2026-12-22
 
 ### Security
 
+- В примере сайта закреплены Drupal 11.5.1, Guzzle 7.19.1 и Twig 3.32.1.
+  Эти версии устраняют шесть предупреждений Composer. Сам образ не содержит Drupal.
 - В образах для PHP 8.3, 8.4 (по умолчанию) и 8.5 на базе `freeunit-php`
   0.4.1 supercronic v0.2.52 собран с Go 1.27.5. Обновлены пакеты Debian
   `login.defs` и `passwd`.
+
+## [0.5.3] - 2026-12-22
+
+Публикация остановлена на проверке Composer. Используйте 0.5.4.
 
 ## [0.5.2] - 2026-12-16
 
@@ -442,7 +448,8 @@ supercronic **v0.2.46**.
 - Документация: `README.md` / `README.ru.md` (роли рантайма, переменные
   окружения, модель безопасности) и `CLAUDE.md` — гайд по репозиторию.
 
-[0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.3
+[0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4
+[0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.3
 [0.5.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.2
 [0.5.1]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.1
 [0.5.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.0
