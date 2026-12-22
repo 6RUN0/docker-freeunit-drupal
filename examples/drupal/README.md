@@ -29,7 +29,7 @@ The project: `drupal/recommended-project` 11.5.0 with `drush/drush`,
 
 ## Start
 
-The `FROM` tag `0.5.5-php8.4` exists once freeunit-drupal 0.5.5 is released.
+The `FROM` tag `0.6.0-php8.4` exists once freeunit-drupal 0.6.0 is released.
 On the `develop` branch of the image repository build and test against the
 local image instead: `make test-example` from the repository root
 ([Test](#test)).
@@ -45,7 +45,7 @@ local image instead: `make test-example` from the repository root
    chmod 0444 secrets/*
    mkdir -p data/tmp
    docker run --rm --user 0:0 -v "$PWD/data/tmp:/d" --entrypoint chown \
-     ghcr.io/6run0/freeunit-drupal:0.5.5-php8.4 65532:65532 /d
+     ghcr.io/6run0/freeunit-drupal:0.6.0-php8.4 65532:65532 /d
    ```
 
    A missing `data/tmp` would be created `root:root` by Docker and the start
@@ -276,17 +276,19 @@ would hide together with the configuration.
 
 ## Pins
 
-- The site image: `FROM ghcr.io/6run0/freeunit-drupal:0.5.5-php8.4`, an
+- The site image: `FROM ghcr.io/6run0/freeunit-drupal:0.6.0-php8.4`, an
   immutable tag by the release policy of the image. A real site also pins the
-  digest (`...:0.5.5-php8.4@sha256:...`): the tag is only as safe as the write
+  digest (`...:0.6.0-php8.4@sha256:...`): the tag is only as safe as the write
   access to the registry.
+
 - Other images: tag and index digest.
+
 - Composer: the lock. Update it with the Composer of the image, as your uid:
 
   ```sh
   docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
     -v "$PWD:/app" -w /app --entrypoint composer \
-    ghcr.io/6run0/freeunit-drupal:0.5.5-php8.4 update --no-install
+    ghcr.io/6run0/freeunit-drupal:0.6.0-php8.4 update --no-install
   ```
 
 ## Test
@@ -296,7 +298,8 @@ replaced by the given image (the layers of that image must be the first layers
 of the site image, else `Bail out!`), runs the stack in its own compose project
 `freeunit-drupal-e2e-<pid>` without published ports, and prints TAP: start
 under the fragment, secrets, the scripts of the image before and after the
-installation, `site:install` with a read-only `settings.php`, the recipe,
+installation, refusal of an occupied schema, first install and repeat with
+a read-only `settings.php`, `freeunit-drupal-smoke` through Unit, the recipe,
 Redis with and without the password, Varnish keeping its cache while unit is
 recreated, hits and misses, `Host` with the published port, the purge from
 the queue to the ban, its selectivity on a tagged page, the BAN refusals, the

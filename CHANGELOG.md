@@ -10,6 +10,15 @@ release records the base image and PHP versions it ships.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- `FREEUNIT_DRUPAL_INSTALL=1` installs Drupal before upgrades on a single
+  cron container with an empty, isolated MariaDB database.
+- `freeunit-drupal-smoke` checks Drupal bootstrap and HTTP 200 through Unit.
+  A redirect to the installer fails this check but not the default healthcheck.
+
 ## [0.5.5] - 2026-12-22
 
 ### Changed
@@ -437,6 +446,7 @@ Initial release.
 - Documentation: `README.md` / `README.ru.md` (runtime roles, env vars,
   security posture) and `CLAUDE.md` for repository guidance.
 
+[0.6.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.0
 [0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5
 [0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4
 [0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.3

@@ -10,6 +10,16 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- `FREEUNIT_DRUPAL_INSTALL=1` включает установку Drupal перед обновлением
+  в одном контейнере cron с отдельной пустой базой MariaDB.
+- `freeunit-drupal-smoke` проверяет загрузку Drupal и ответ HTTP 200 через
+  Unit. В отличие от обычного healthcheck, команда считает перенаправление
+  на установщик ошибкой.
+
 ## [0.5.5] - 2026-12-22
 
 ### Changed
@@ -456,6 +466,7 @@ supercronic **v0.2.46**.
 - Документация: `README.md` / `README.ru.md` (роли рантайма, переменные
   окружения, модель безопасности) и `CLAUDE.md` — гайд по репозиторию.
 
+[0.6.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.0
 [0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5
 [0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4
 [0.5.3]: https://github.com/6RUN0/docker-freeunit-drupal/tree/v0.5.3
