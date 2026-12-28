@@ -10,6 +10,14 @@ release records the base image and PHP versions it ships.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-29
+
+### Changed
+
+- The shared Compose fragment for Unit and cron omits
+  `net.ipv4.ip_unprivileged_port_start`. The default port 8080 needs no
+  override. If Unit binds a privileged port, configure it on Unit only.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
@@ -446,6 +454,7 @@ Initial release.
 - Documentation: `README.md` / `README.ru.md` (runtime roles, env vars,
   security posture) and `CLAUDE.md` for repository guidance.
 
+[0.6.1]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.1
 [0.6.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.0
 [0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5
 [0.5.4]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.4

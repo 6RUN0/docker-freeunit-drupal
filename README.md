@@ -614,8 +614,8 @@ for example `30 3 * * * freeunit-drupal-tmp-cleanup 1`.
 
 `/usr/local/share/freeunit-drupal/docker-compose.hardening.yml` defines a
 service `hardened`: `user` `${FREEUNIT_DRUPAL_RUN_UID:-65532}:${FREEUNIT_DRUPAL_RUN_GID:-65532}`,
-`read_only`, `no-new-privileges`, `cap_drop: [ALL]`, the sysctl
-`net.ipv4.ip_unprivileged_port_start: 0`, a 16 MB tmpfs `/run` of that uid and
+`read_only`, `no-new-privileges`, `cap_drop: [ALL]`,
+a 16 MB tmpfs `/run` owned by that uid and
 `${FREEUNIT_DRUPAL_TMP_DIR}` bind-mounted at `/tmp` (compose stops when it is
 unset). A site keeps a copy next to its compose file and extends it:
 
@@ -627,7 +627,7 @@ services:
       service: hardened
 ```
 
-`sysctls` does not work with `network_mode: host`. A relative
+The default Unit listener on port 8080 needs no sysctl. A relative
 `FREEUNIT_DRUPAL_TMP_DIR` is resolved against the directory of the fragment
 copy; the directory must belong to the run uid.
 

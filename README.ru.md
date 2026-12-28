@@ -626,8 +626,8 @@ crontab, например `30 3 * * * freeunit-drupal-tmp-cleanup 1`.
 
 `/usr/local/share/freeunit-drupal/docker-compose.hardening.yml` задаёт сервис
 `hardened`: `user` `${FREEUNIT_DRUPAL_RUN_UID:-65532}:${FREEUNIT_DRUPAL_RUN_GID:-65532}`,
-`read_only`, `no-new-privileges`, `cap_drop: [ALL]`, sysctl
-`net.ipv4.ip_unprivileged_port_start: 0`, tmpfs `/run` на 16 МБ этого uid и
+`read_only`, `no-new-privileges`, `cap_drop: [ALL]`,
+tmpfs `/run` на 16 МБ с этим uid и
 `${FREEUNIT_DRUPAL_TMP_DIR}`, смонтированный в `/tmp` (compose останавливается,
 если переменная не задана). Сайт держит копию рядом со своим compose-файлом и
 расширяет её:
@@ -640,7 +640,7 @@ services:
       service: hardened
 ```
 
-`sysctls` не работает при `network_mode: host`. Относительный
+По умолчанию Unit слушает порт 8080 и не требует настройки sysctl. Относительный
 `FREEUNIT_DRUPAL_TMP_DIR` разрешается от каталога копии фрагмента; каталог
 должен принадлежать uid запуска.
 

@@ -194,5 +194,6 @@ lint-compose:
 
 # The example keeps a copy of the fragment of the image; it must not drift.
 check-fragment:
+	! grep -Fq 'net.ipv4.ip_unprivileged_port_start' rootfs/usr/local/share/freeunit-drupal/docker-compose.hardening.yml
 	cmp rootfs/usr/local/share/freeunit-drupal/docker-compose.hardening.yml \
 	  examples/drupal/docker-compose.hardening.yml
