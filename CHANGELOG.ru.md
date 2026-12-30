@@ -10,6 +10,15 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-30
+
+### Безопасность
+
+- В примере Drupal пакет `drupal/core` вместо `drupal/core-recommended`
+  позволяет установить исправленный парсер HTML. В `composer.lock` для
+  Drupal 11.5.1 закреплены `masterminds/html5` 2.15.1 и
+  `egulias/email-validator` 4.0.7.
+
 ## [0.6.1] - 2026-12-29
 
 ### Изменено
@@ -474,6 +483,7 @@ supercronic **v0.2.46**.
 - Документация: `README.md` / `README.ru.md` (роли рантайма, переменные
   окружения, модель безопасности) и `CLAUDE.md` — гайд по репозиторию.
 
+[0.6.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.2
 [0.6.1]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.1
 [0.6.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.0
 [0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5

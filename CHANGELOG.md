@@ -10,6 +10,14 @@ release records the base image and PHP versions it ships.
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-30
+
+### Security
+
+- The Drupal example uses `drupal/core` instead of `drupal/core-recommended`
+  to allow a patched HTML parser. The lock file selects `masterminds/html5`
+  2.15.1 and `egulias/email-validator` 4.0.7 with Drupal 11.5.1.
+
 ## [0.6.1] - 2026-12-29
 
 ### Changed
@@ -454,6 +462,7 @@ Initial release.
 - Documentation: `README.md` / `README.ru.md` (runtime roles, env vars,
   security posture) and `CLAUDE.md` for repository guidance.
 
+[0.6.2]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.2
 [0.6.1]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.1
 [0.6.0]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.6.0
 [0.5.5]: https://github.com/6RUN0/docker-freeunit-drupal/releases/tag/v0.5.5

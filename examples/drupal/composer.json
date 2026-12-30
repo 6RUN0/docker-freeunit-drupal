@@ -11,9 +11,9 @@
     ],
     "require": {
         "composer/installers": "^2.3",
+        "drupal/core": "^11.4",
         "drupal/core-composer-scaffold": "^11.4",
         "drupal/core-recipe-unpack": "^11.4",
-        "drupal/core-recommended": "^11.4",
         "drupal/purge": "^3.8",
         "drupal/redis": "^1.11",
         "drupal/search_api": "^1.43",
