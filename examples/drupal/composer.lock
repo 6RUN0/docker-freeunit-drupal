@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "455b509a544de65be736780af9796efe",
+    "content-hash": "238f8db4b00808e582de1d0cfaadcd3d",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -1320,87 +1320,6 @@
             "published-time": "2026-12-16T18:03:14+00:00"
         },
         {
-            "name": "drupal/core-recommended",
-            "version": "11.5.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/drupal/core-recommended.git",
-                "reference": "263e3f0203135cdd547a8e44263665ac6fdc5f59"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/drupal/core-recommended/zipball/263e3f0203135cdd547a8e44263665ac6fdc5f59",
-                "reference": "263e3f0203135cdd547a8e44263665ac6fdc5f59",
-                "shasum": ""
-            },
-            "require": {
-                "asm89/stack-cors": "~v2.4.0",
-                "composer/semver": "~3.6.0",
-                "doctrine/lexer": "~3.0.3",
-                "drupal/core": "11.5.1",
-                "egulias/email-validator": "~4.0.4",
-                "justinrainbow/json-schema": "~6.14.0",
-                "marc-mabe/php-enum": "~v4.7.2",
-                "masterminds/html5": "~2.12.0",
-                "mck89/peast": "~v1.18.1",
-                "pear/archive_tar": "~1.6.1",
-                "pear/console_getopt": "~v1.4.3",
-                "pear/pear-core-minimal": "~v1.10.18",
-                "pear/pear_exception": "~v1.0.2",
-                "php-tuf/composer-stager": "~v2.1.1",
-                "psr/container": "~2.0.2",
-                "psr/event-dispatcher": "~1.0.0",
-                "psr/http-client": "~1.0.3",
-                "psr/http-factory": "~1.1.0",
-                "psr/log": "~3.0.2",
-                "ralouphie/getallheaders": "~3.0.3",
-                "revolt/event-loop": "~v1.0.9",
-                "symfony/console": "~v7.4.27",
-                "symfony/dependency-injection": "~v7.4.27",
-                "symfony/deprecation-contracts": "~v3.8.1",
-                "symfony/error-handler": "~v7.4.27",
-                "symfony/event-dispatcher": "~v7.4.17",
-                "symfony/event-dispatcher-contracts": "~v3.8.1",
-                "symfony/filesystem": "~v7.4.27",
-                "symfony/finder": "~v7.4.27",
-                "symfony/http-foundation": "~v7.4.27",
-                "symfony/http-kernel": "~v7.4.27",
-                "symfony/mailer": "~v7.4.27",
-                "symfony/mime": "~v7.4.27",
-                "symfony/process": "~v7.4.27",
-                "symfony/psr-http-message-bridge": "~v7.4.27",
-                "symfony/routing": "~v7.4.27",
-                "symfony/runtime": "~v7.4.26",
-                "symfony/serializer": "~v7.4.27",
-                "symfony/service-contracts": "~v3.8.1",
-                "symfony/string": "~v7.4.27",
-                "symfony/translation-contracts": "~v3.8.1",
-                "symfony/validator": "~v7.4.27",
-                "symfony/var-dumper": "~v7.4.26",
-                "symfony/var-exporter": "~v7.4.27",
-                "symfony/yaml": "~v7.4.27"
-            },
-            "conflict": {
-                "webflo/drupal-core-strict": "*"
-            },
-            "type": "metapackage",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "11.x-dev"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "description": "Core and its dependencies with known-compatible minor versions. Require this project INSTEAD OF drupal/core.",
-            "support": {
-                "source": "https://github.com/drupal/core-recommended/tree/11.5.1"
-            },
-            "time": "2026-12-16T17:12:38+00:00",
-            "published-time": "2026-12-16T18:02:53+00:00"
-        },
-        {
             "name": "drupal/purge",
             "version": "3.8.0",
             "source": {
@@ -1910,16 +1829,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -1965,7 +1884,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -1973,8 +1892,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00",
-            "published-time": "2026-11-22T22:05:57+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "ezimuel/guzzlestreams",
@@ -2957,16 +2876,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.12.0",
+            "version": "2.15.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "15e16663bd6f512352209d0e3a789c0a691c0d9b"
+                "reference": "22508b6c6e2c2755476053289eb98a7241717519"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/15e16663bd6f512352209d0e3a789c0a691c0d9b",
-                "reference": "15e16663bd6f512352209d0e3a789c0a691c0d9b",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/22508b6c6e2c2755476053289eb98a7241717519",
+                "reference": "22508b6c6e2c2755476053289eb98a7241717519",
                 "shasum": ""
             },
             "require": {
@@ -3019,10 +2938,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.12.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.15.1"
             },
-            "time": "2026-10-25T08:57:58+00:00",
-            "published-time": "2026-10-25T08:58:48+00:00"
+            "time": "2026-12-28T19:30:37+00:00",
+            "published-time": "2026-12-28T19:32:46+00:00"
         },
         {
             "name": "mck89/peast",
