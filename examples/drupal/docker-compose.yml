@@ -72,7 +72,7 @@ services:
 
   varnish:
     <<: *service-hardening
-    image: varnish:9.0.4-5@sha256:801d9ed8fa84ca018b3949de4b3c669040a1700dd3d8f2da627341327cc38f1e
+    image: varnish:9.1.1-1@sha256:bf2054a9f77fd233eaefc8023523ab95fc80abbacc5040eafcc6f0cee4ba72ca
     command:
       - varnishd
       - -F
@@ -100,7 +100,7 @@ services:
 
   mariadb:
     <<: *service-hardening
-    image: mariadb:11.8.9@sha256:d36f18d65a0459510b8b0f643b226a6d299e3206486e2b64ff20754a6d291707
+    image: mariadb:13.1.2@sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c
     user: "999:999"
     environment:
       MARIADB_DATABASE: drupal
@@ -129,7 +129,7 @@ services:
 
   redis:
     <<: *service-hardening
-    image: redis:8.10.3-trixie@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
+    image: redis:8.12.2-trixie@sha256:1a83f8503a70bf0197c8a1dbf96a12ade5954714e9170955cc6e9159431b7a71
     user: "999:999"
     command:
       - sh
@@ -155,7 +155,7 @@ services:
     restart: unless-stopped
 
   opensearch:
-    image: opensearchproject/opensearch:2.19.7@sha256:3bfa1ec74d56928c2e018033d45c460ce2c0ea65a5cedd577de3102326c31b89
+    image: opensearchproject/opensearch:3.10.1@sha256:e4376b22e50c281676aba06a35eefcb28c6481d956ac751c71f2a4551eb4a108
     profiles:
       - search
     cap_drop:
